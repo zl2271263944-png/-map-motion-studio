@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081321"><meta name="description" content="免费优先的手机地图路线动效工作台">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><title>地图动效工厂 · Map Motion Studio</title>
+<style>
+:root{--bg:#07111f;--panel:#101d2d;--line:#263b54;--text:#edf5ff;--muted:#91a6bd;--blue:#42a5ff}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:1000;background:#081321ed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px 16px}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#147be5,#42e0d0);display:grid;place-items:center;font-size:20px}
+h1{font-size:16px;margin:0;font-weight:750}.sub{font-size:11px;color:var(--muted)}main{max-width:760px;margin:auto;padding:12px;display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 8px 24px #0002}.cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.cardhead strong{font-size:14px}.hint{font-size:11px;color:var(--muted)}
+#map{height:clamp(280px,45vh,470px);border-radius:14px;overflow:hidden;background:#122238}.leaflet-container{font:12px system-ui}.leaflet-control-attribution{font-size:9px!important}
+.fieldgrid{display:grid;grid-template-columns:1fr;gap:9px}label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+input,select{width:100%;background:#091625;border:1px solid #2b4059;color:var(--text);border-radius:11px;padding:12px;font:inherit;outline:none;min-width:0}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #42a5ff20}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{border:0;border-radius:12px;padding:12px 14px;font:600 13px system-ui;cursor:pointer;color:white;background:#1e3854}
+button.primary{background:linear-gradient(100deg,#147ee8,#16b9b3);box-shadow:0 7px 18px #1688e833}button.ghost{background:#1a2a3e;border:1px solid #304761}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:10px}.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{padding:8px 11px;border-radius:999px;background:#0b1929;border:1px solid #2b4059;color:#b9cbe0;font-size:11px}.chip.active{background:#123e62;border-color:#2997ed;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.stat{background:#0a1828;border:1px solid #20364e;border-radius:12px;padding:9px}.stat b{display:block;font-size:16px}.stat small{font-size:10px;color:var(--muted)}
+.range{width:100%;accent-color:var(--blue);padding:0}.status{font-size:12px;color:var(--muted);min-height:18px;margin-top:8px}.status.ok{color:#65e3bd}.status.err{color:#ff7e88}
+.bottom{position:fixed;bottom:0;left:0;right:0;z-index:1100;background:#091523f2;border-top:1px solid var(--line);padding:9px 10px calc(9px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;backdrop-filter:blur(16px)}
+.bottom a{color:var(--muted);font-size:10px;text-decoration:none;text-align:center;min-width:58px}.bottom span{display:block;font-size:18px;margin-bottom:1px}
+details summary{cursor:pointer;color:#c6d8ea;font-size:13px}.note{font-size:11px;color:var(--muted);line-height:1.55}#installBtn{display:none}
+@media(min-width:620px){.fieldgrid{grid-template-columns:1fr 1fr}.fieldgrid .wide{grid-column:1/-1}.row.three{grid-template-columns:repeat(3,1fr)}main{padding:18px}}
+</style></head><body>
+<header><div class="brand"><div class="logo">✦</div><div><h1>地图动效工厂 <span style="color:#58c7ff">STUDIO</span></h1><div class="sub">MAP MOTION STUDIO · 手机地图动画工作台</div></div></div></header>
+<main>
+<section class="card"><div class="cardhead"><strong>🗺 地图预览</strong><span class="hint">拖动地图 · 点击地图可设起点</span></div><div id="map"></div>
+<div class="stats"><div class="stat"><b id="distance">--</b><small>路线距离</small></div><div class="stat"><b id="duration">--</b><small>预计时间</small></div><div class="stat"><b id="stops">0</b><small>途经点</small></div></div><div class="status" id="mapStatus">地图加载中…</div></section>
+<section class="card" id="routePanel"><div class="cardhead"><strong>📍 路线规划</strong><span class="hint">支持地点搜索</span></div>
+<div class="fieldgrid"><div><label for="from">起点</label><input id="from" value="东京站" placeholder="例如：东京站"></div><div><label for="to">终点</label><input id="to" value="东京塔" placeholder="例如：东京塔"></div><div class="wide"><label for="via">途经点（选填，用逗号分隔）</label><input id="via" placeholder="例如：皇居, 银座"></div></div>
+<div class="row" style="margin-top:9px"><div><label for="mode">路线方式</label><select id="mode"><option value="driving">驾车</option><option value="walking">步行（当前演示仍按驾车路由）</option><option value="cycling">骑行（当前演示仍按驾车路由）</option></select></div><div><label for="durationSec">动画时长</label><select id="durationSec"><option>10</option><option selected>15</option><option>20</option><option>30</option></select></div></div>
+<div class="actions"><button class="primary" id="buildBtn">✦ 规划路线</button><button class="ghost" id="clearBtn">清除路线</button></div><div class="status" id="routeStatus">首次使用需要联网查询地点与路线。</div></section>
+<section class="card"><div class="cardhead"><strong>🎨 地图风格</strong><span class="hint">即时切换</span></div><div class="chips" id="styles">
+<button class="chip active" data-style="standard">标准地图</button><button class="chip" data-style="dark">暗黑科技</button><button class="chip" data-style="voyager">清爽彩色</button><button class="chip" data-style="light">极简浅色</button></div>
+<p class="note">地图底图来自公开地图服务，需保持地图署名。部分风格依赖第三方瓦片服务，可能受服务政策或网络状况影响。</p></section>
+<section class="card"><div class="cardhead"><strong>🎬 动效控制</strong><span class="hint">路线绘制 + 镜头跟随</span></div>
+<div class="row three"><div><label for="motion">动效模式</label><select id="motion"><option value="draw">路线生长</option><option value="follow">镜头跟随</option><option value="pulse">定位脉冲</option></select></div><div><label for="aspect">画面比例</label><select id="aspect"><option value="9:16">9:16 竖屏</option><option value="16:9">16:9 横屏</option><option value="1:1">1:1 方形</option></select></div><div><label for="fps">帧率</label><select id="fps"><option>24</option><option selected>30</option><option>60</option></select></div></div>
+<label style="margin-top:12px" for="progress">动画进度 <span id="progressText">0%</span></label><input class="range" id="progress" type="range" min="0" max="100" value="0">
+<div class="actions"><button class="primary" id="playBtn" disabled>▶ 播放路线</button><button class="ghost" id="stopBtn" disabled>暂停</button></div><div class="status" id="motionStatus">先规划一条路线，再播放动画。</div></section>
+<section class="card"><div class="cardhead"><strong>📤 导出动画</strong><span class="hint">本地浏览器渲染</span></div>
+<p class="note">导出为 WebM 动画视频（浏览器支持时）。导出画面是独立的动态路线卡片，不是地图瓦片的逐帧录屏。若需要带完整地图底图的 MP4，可后续接入专用渲染服务。</p>
+<button class="primary" id="exportBtn" style="width:100%" disabled>⬇ 生成并保存动画视频</button><div class="status" id="exportStatus">等待路线数据…</div>
+<button id="installBtn" class="ghost" style="width:100%;margin-top:9px">＋ 安装到手机桌面</button></section>
+<section class="card"><details><summary>⚙ 关于免费服务与使用说明</summary><p class="note">地点搜索使用 OpenStreetMap Nominatim 公共服务；路线规划使用 OSRM 公共演示服务。它们适合个人低频体验，不保证长期可用或无限量。请勿批量请求。地图瓦片遵守各服务商政策。作品数据仅保存在当前设备浏览器中。</p><p class="note">地图数据 © OpenStreetMap contributors。开源项目及第三方服务各自遵循其许可证与使用政策。</p></details></section>
+</main><nav class="bottom"><a href="#map"><span>⌖</span>地图</a><a href="#routePanel"><span>⇢</span>路线</a><a href="#styles"><span>◈</span>风格</a><a href="#exportBtn"><span>⇩</span>导出</a></nav>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{const $=id=>document.getElementById(id),status=(id,msg,type='')=>{const e=$(id);e.textContent=msg;e.className='status '+type};
+const tileStyles={standard:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',dark:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',voyager:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',light:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'};
+let map,tile,route=[],routeLayers=[],startMarker,endMarker,animation=null,deferredInstall=null;
+try{map=L.map('map',{zoomControl:false}).setView([35.6812,139.7671],12);L.control.zoom({position:'bottomright'}).addTo(map);tile=L.tileLayer(tileStyles.standard,{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);status('mapStatus','地图已就绪。输入起点和终点开始制作。','ok');map.on('click',e=>{$('from').value=e.latlng.lat.toFixed(5)+','+e.latlng.lng.toFixed(5);status('mapStatus','已将点击位置设为起点。','ok')})}catch(e){status('mapStatus','地图初始化失败：'+e.message,'err')}
+function setStyle(n){if(tile)map.removeLayer(tile);tile=L.tileLayer(tileStyles[n],{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'+(n==='standard'?'':' | © CARTO')}).addTo(map);document.querySelectorAll('[data-style]').forEach(b=>b.classList.toggle('active',b.dataset.style===n))}
+document.querySelectorAll('[data-style]').forEach(b=>b.addEventListener('click',()=>setStyle(b.dataset.style)));
+async function geocode(q){let m=q.trim().match(/^(-?\\d+(?:\\.\\d+)?)[,\\s]+(-?\\d+(?:\\.\\d+)?)$/);if(m)return{lat:+m[1],lon:+m[2],name:q};let r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q.trim()),{headers:{'Accept-Language':'zh-CN,zh,en'}});if(!r.ok)throw Error('地点搜索服务暂不可用');let d=await r.json();if(!d.length)throw Error('找不到地点：'+q);return{lat:+d[0].lat,lon:+d[0].lon,name:d[0].display_name}}
+async function routeBetween(a,b){let u=`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=false`;let r=await fetch(u);if(!r.ok)throw Error('路线服务暂不可用');let d=await r.json();if(d.code!=='Ok'||!d.routes?.length)throw Error('没有找到可用路线');return d.routes[0]}
+$('buildBtn').addEventListener('click',async()=>{let btn=$('buildBtn');btn.disabled=true;status('routeStatus','正在搜索地点并规划路线…');try{
+let names=[$('from').value.trim(),...$('via').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean),$('to').value.trim()];if(names.length<2||!names[0]||!names[names.length-1])throw Error('请填写起点和终点');
+let pts=[];for(let i=0;i<names.length;i++){if(i)await new Promise(r=>setTimeout(r,1050));pts.push(await geocode(names[i]))}
+route=[];let dist=0,dur=0;for(let i=0;i<pts.length-1;i++){let seg=await routeBetween(pts[i],pts[i+1]);let coords=seg.geometry.coordinates.map(c=>[c[1],c[0]]);if(route.length)coords.shift();route.push(...coords);dist+=seg.distance;dur+=seg.duration}
+routeLayers.forEach(l=>map.removeLayer(l));routeLayers=[];routeLayers.push(L.polyline(route,{color:'#1b83e8',weight:10,opacity:.25,lineCap:'round'}).addTo(map));routeLayers.push(L.polyline(route,{color:'#53e6e0',weight:4,opacity:.95,lineCap:'round'}).addTo(map));
+if(startMarker)map.removeLayer(startMarker);if(endMarker)map.removeLayer(endMarker);startMarker=L.circleMarker(route[0],{radius:8,color:'#fff',weight:2,fillColor:'#20a7ff',fillOpacity:1}).addTo(map);endMarker=L.circleMarker(route.at(-1),{radius:8,color:'#fff',weight:2,fillColor:'#ffb85c',fillOpacity:1}).addTo(map);map.fitBounds(L.latLngBounds(route),{padding:[35,35]});
+$('distance').textContent=(dist/1000).toFixed(1)+' km';$('duration').textContent=dur>=3600?(dur/3600).toFixed(1)+' 小时':Math.max(1,Math.round(dur/60))+' 分钟';$('stops').textContent=Math.max(0,pts.length-2);$('playBtn').disabled=false;$('exportBtn').disabled=false;$('progress').value=0;$('progressText').textContent='0%';status('routeStatus',`路线已生成：${pts.length} 个地点，${route.length} 个路线坐标点。`,'ok');status('motionStatus','路线已就绪，可以播放或导出动画。','ok')
+}catch(e){status('routeStatus',e.message,'err')}finally{btn.disabled=false}});
+$('clearBtn').addEventListener('click',()=>{route=[];routeLayers.forEach(l=>map.removeLayer(l));routeLayers=[];[startMarker,endMarker].forEach(m=>m&&map.removeLayer(m));startMarker=endMarker=null;$('distance').textContent='--';$('duration').textContent='--';$('stops').textContent='0';$('playBtn').disabled=$('exportBtn').disabled=true;status('routeStatus','路线已清除。')});
+function at(p){return route.length?route[Math.min(route.length-1,Math.floor(p*(route.length-1)))]:null}
+function progress(p){$('progress').value=Math.round(p*100);$('progressText').textContent=Math.round(p*100)+'%';let c=at(p);if(c&&startMarker){startMarker.setLatLng(c);if($('motion').value==='follow')map.panTo(c,{animate:false})}}
+$('progress').addEventListener('input',e=>progress(+e.target.value/100));
+$('playBtn').addEventListener('click',()=>{if(!route.length)return;if(animation)cancelAnimationFrame(animation);let start=performance.now(),dur=+$('durationSec').value*1000;$('playBtn').disabled=true;$('stopBtn').disabled=false;function tick(t){let p=Math.min(1,(t-start)/dur);progress(p);if(p<1)animation=requestAnimationFrame(tick);else{animation=null;$('playBtn').disabled=false;$('stopBtn').disabled=true;status('motionStatus','播放完成。','ok')}}animation=requestAnimationFrame(tick);status('motionStatus','正在播放路线动画…','ok')});
+$('stopBtn').addEventListener('click',()=>{if(animation)cancelAnimationFrame(animation);animation=null;$('playBtn').disabled=false;$('stopBtn').disabled=true;status('motionStatus','动画已暂停。')});
+$('exportBtn').addEventListener('click',()=>{if(!route.length)return;if(!HTMLCanvasElement.prototype.captureStream||!window.MediaRecorder){status('exportStatus','当前浏览器不支持录制，请使用新版 Chrome 或 Edge。','err');return}
+let ar=$('aspect').value.split(':').map(Number),w=ar[0]===9?720:ar[0]===16?960:720,h=ar[0]===9?1280:ar[0]===16?540:720,c=document.createElement('canvas');c.width=w;c.height=h;let x=c.getContext('2d'),lats=route.map(p=>p[0]),lngs=route.map(p=>p[1]),minA=Math.min(...lats),maxA=Math.max(...lats),minB=Math.min(...lngs),maxB=Math.max(...lngs),pad=w*.14,uw=w-2*pad,uh=h*.62,xy=route.map(p=>[pad+(p[1]-minB)/(maxB-minB||1)*uw,h*.22+(1-(p[0]-minA)/(maxA-minA||1))*uh]),dur=+$('durationSec').value*1000,fps=+$('fps').value,stream=c.captureStream(fps),mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm',rec;
+try{rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000})}catch(e){status('exportStatus','无法启动视频录制：'+e.message,'err');return}
+let chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{let blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='map-motion-'+Date.now()+'.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status('exportStatus','视频已生成并开始下载，请在手机下载列表查看。','ok');$('exportBtn').disabled=false};
+let start=performance.now();rec.start();$('exportBtn').disabled=true;status('exportStatus','正在本地渲染视频，请保持页面在前台…');
+function draw(t){let p=Math.min(1,(t-start)/dur),g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#071426');g.addColorStop(1,'#102d4b');x.fillStyle=g;x.fillRect(0,0,w,h);x.strokeStyle='#1b3550';x.lineWidth=1;for(let xx=0;xx<w;xx+=42){x.beginPath();x.moveTo(xx,0);x.lineTo(xx,h);x.stroke()}for(let yy=0;yy<h;yy+=42){x.beginPath();x.moveTo(0,yy);x.lineTo(w,yy);x.stroke()}
+x.fillStyle='#dceeff';x.font=`bold ${w*.055}px system-ui`;x.fillText('MAP MOTION STUDIO',pad,h*.105);x.fillStyle='#85a9c9';x.font=`${w*.027}px system-ui`;x.fillText('YOUR JOURNEY · ROUTE ANIMATION',pad,h*.145);
+let upto=Math.max(2,Math.floor(p*(xy.length-1))+1);x.beginPath();xy.slice(0,upto).forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.strokeStyle='#1aa8ff';x.lineWidth=w*.035;x.lineCap='round';x.shadowColor='#16b8ff';x.shadowBlur=28;x.stroke();x.shadowBlur=0;x.beginPath();xy.slice(0,upto).forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.strokeStyle='#6cf3e5';x.lineWidth=w*.009;x.stroke();
+let pos=xy[Math.min(xy.length-1,Math.floor(p*(xy.length-1)))];x.beginPath();x.arc(pos[0],pos[1],w*.022,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.beginPath();x.arc(pos[0],pos[1],w*.04,0,Math.PI*2);x.strokeStyle='#55e9e1';x.lineWidth=4;x.stroke();
+x.fillStyle='#fff';x.font=`bold ${w*.035}px system-ui`;x.fillText('START',xy[0][0]+12,xy[0][1]-18);x.fillText('DESTINATION',xy.at(-1)[0]+12,xy.at(-1)[1]-18);x.fillStyle='#9fb9d4';x.font=`${w*.032}px system-ui`;x.fillText('ROUTE PROGRESS',pad,h*.86);x.fillStyle='#183955';x.fillRect(pad,h*.89,w-2*pad,12);x.fillStyle='#39d6d0';x.fillRect(pad,h*.89,(w-2*pad)*p,12);x.fillStyle='#eaf5ff';x.font=`bold ${w*.04}px system-ui`;x.fillText(Math.round(p*100)+'%',pad,h*.94);if(p<1)requestAnimationFrame(draw);else{rec.stop();stream.getTracks().forEach(t=>t.stop())}}
+requestAnimationFrame(draw)});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').style.display='block'});
+$('installBtn').addEventListener('click',async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null}else alert('安卓 Chrome：右上角菜单 → 安装应用 / 添加到主屏幕。iPhone Safari：分享 → 添加到主屏幕。请先通过 HTTPS 网页打开。')});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script></body></html>

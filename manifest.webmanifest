@@ -1,0 +1,19 @@
+{
+  "name": "地图动效工厂 Map Motion Studio",
+  "short_name": "地图动效",
+  "description": "手机地图路线动画工作台",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#081321",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
